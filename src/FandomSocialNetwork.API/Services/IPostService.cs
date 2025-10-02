@@ -1,0 +1,36 @@
+using FandomSocialNetwork.API.Models;
+
+namespace FandomSocialNetwork.API.Services;
+
+public interface IPostService
+{
+    Task<Post?> GetByIdAsync(int id);
+    Task<IEnumerable<Post>> GetByCommunityAsync(int communityId, int page = 1, int pageSize = 20);
+    Task<IEnumerable<Post>> GetByUserAsync(string userId, int page = 1, int pageSize = 20);
+    Task<IEnumerable<Post>> GetFeedAsync(string userId, int page = 1, int pageSize = 20);
+    Task<Post> CreateAsync(CreatePostRequest request, string authorId);
+    Task<Post?> UpdateAsync(int id, UpdatePostRequest request, string userId);
+    Task<bool> DeleteAsync(int id, string userId);
+    Task<bool> LikePostAsync(int postId, string userId);
+    Task<bool> UnlikePostAsync(int postId, string userId);
+    Task<bool> IsLikedByUserAsync(int postId, string userId);
+    Task<int> GetLikeCountAsync(int postId);
+}
+
+public class CreatePostRequest
+{
+    public string Title { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
+    public string? ImageUrl { get; set; }
+    public PostType Type { get; set; } = PostType.Text;
+    public int CommunityId { get; set; }
+}
+
+public class UpdatePostRequest
+{
+    public string? Title { get; set; }
+    public string? Content { get; set; }
+    public string? ImageUrl { get; set; }
+    public PostType? Type { get; set; }
+}
+
