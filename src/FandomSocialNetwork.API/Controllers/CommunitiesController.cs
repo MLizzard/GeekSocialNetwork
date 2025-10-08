@@ -1,0 +1,159 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using FandomSocialNetwork.API.Services;
+
+namespace FandomSocialNetwork.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CommunitiesController : ControllerBase
+{
+    private readonly ICommunityService _communityService;
+
+    public CommunitiesController(ICommunityService communityService)
+    {
+        _communityService = communityService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var communities = await _communityService.GetAllAsync(page, pageSize);
+        return Ok(communities);
+    }
+
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] string query, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var communities = await _communityService.SearchAsync(query, page, pageSize);
+        return Ok(communities);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var community = await _communityService.GetByIdAsync(id);
+        
+        if (community == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(community);
+    }
+
+    [HttpGet("slug/{slug}")]
+    public async Task<IActionResult> GetBySlug(string slug)
+    {
+        var community = await _communityService.GetBySlugAsync(slug);
+        
+        if (community == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(community);
+    }
+
+    [HttpPost]
+    [Authorize]
+    public async Task<IActionResult> Create([FromBody] CreateCommunityRequest request)
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var community = await _communityService.CreateAsync(request, userId);
+        return CreatedAtAction(nameof(GetById), new { id = community.Id }, community);
+    }
+
+    [HttpPut("{id}")]
+    [Authorize]
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateCommunityRequest request)
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var community = await _communityService.UpdateAsync(id, request, userId);
+        
+        if (community == null)
+        {
+            return NotFound();
+        }
+
+        return Ok(community);
+    }
+
+    [HttpDelete("{id}")]
+    [Authorize]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _communityService.DeleteAsync(id, userId);
+        
+        if (!result)
+        {
+            return NotFound();
+        }
+
+        return NoContent();
+    }
+
+    [HttpPost("{id}/join")]
+    [Authorize]
+    public async Task<IActionResult> Join(int id)
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _communityService.JoinCommunityAsync(id, userId);
+        
+        if (!result)
+        {
+            return BadRequest("Failed to join community");
+        }
+
+        return Ok("Successfully joined community");
+    }
+
+    [HttpPost("{id}/leave")]
+    [Authorize]
+    public async Task<IActionResult> Leave(int id)
+    {
+        var userId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _communityService.LeaveCommunityAsync(id, userId);
+        
+        if (!result)
+        {
+            return BadRequest("Failed to leave community");
+        }
+
+        return Ok("Successfully left community");
+    }
+
+    [HttpGet("{id}/members")]
+    public async Task<IActionResult> GetMembers(int id, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var members = await _communityService.GetMembersAsync(id, page, pageSize);
+        return Ok(members);
+    }
+}
+
