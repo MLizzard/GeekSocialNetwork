@@ -5,173 +5,219 @@ using System.Security.Claims;
 using System.Text;
 using FandomSocialNetwork.API.Data;
 using FandomSocialNetwork.API.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace FandomSocialNetwork.API.Services;
 
 public class AuthService : IAuthService
 {
-    private readonly UserManager<ApplicationUser> _userManager;
-    private readonly SignInManager<ApplicationUser> _signInManager;
-    private readonly IConfiguration _configuration;
-    private readonly ApplicationDbContext _context;
+	private readonly UserManager<ApplicationUser> _userManager;
+	private readonly SignInManager<ApplicationUser> _signInManager;
+	private readonly IConfiguration _configuration;
+	private readonly ApplicationDbContext _context;
 
-    public AuthService(
-        UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager,
-        IConfiguration configuration,
-        ApplicationDbContext context)
-    {
-        _userManager = userManager;
-        _signInManager = signInManager;
-        _configuration = configuration;
-        _context = context;
-    }
+	public AuthService(
+		UserManager<ApplicationUser> userManager,
+		SignInManager<ApplicationUser> signInManager,
+		IConfiguration configuration,
+		ApplicationDbContext context)
+	{
+		_userManager = userManager;
+		_signInManager = signInManager;
+		_configuration = configuration;
+		_context = context;
+	}
 
-    public async Task<AuthResult> RegisterAsync(RegisterRequest request)
-    {
-        var result = new AuthResult();
+	public async Task<AuthResult> RegisterAsync(RegisterRequest request)
+	{
+		var result = new AuthResult();
 
-        // Check if user already exists
-        var existingUser = await _userManager.FindByEmailAsync(request.Email);
-        if (existingUser != null)
-        {
-            result.Errors.Add("User with this email already exists");
-            return result;
-        }
+		var existingUser = await _userManager.FindByEmailAsync(request.Email);
+		if (existingUser != null)
+		{
+			result.Errors.Add("User with this email already exists");
+			return result;
+		}
 
-        // Create new user
-        var user = new ApplicationUser
-        {
-            UserName = request.Email,
-            Email = request.Email,
-            DisplayName = request.DisplayName,
-            CreatedAt = DateTime.UtcNow
-        };
+		var user = new ApplicationUser
+		{
+			UserName = request.Email,
+			Email = request.Email,
+			DisplayName = request.DisplayName,
+			CreatedAt = DateTime.UtcNow
+		};
 
-        var createResult = await _userManager.CreateAsync(user, request.Password);
-        if (!createResult.Succeeded)
-        {
-            result.Errors.AddRange(createResult.Errors.Select(e => e.Description));
-            return result;
-        }
+		var createResult = await _userManager.CreateAsync(user, request.Password);
+		if (!createResult.Succeeded)
+		{
+			result.Errors.AddRange(createResult.Errors.Select(e => e.Description));
+			return result;
+		}
 
-        // Generate tokens
-        var token = await GenerateJwtTokenAsync(user);
-        var refreshToken = GenerateRefreshToken();
+		var jwtToken = await GenerateJwtTokenAsync(user);
+		var refresh = await CreateAndStoreRefreshTokenAsync(user.Id);
 
-        // Store refresh token (in a real app, you'd store this in a database)
-        // For now, we'll just return it
+		result.Success = true;
+		result.Token = jwtToken;
+		result.RefreshToken = refresh.Token;
+		result.UserId = user.Id;
+		result.DisplayName = user.DisplayName;
+		result.Email = user.Email;
+		return result;
+	}
 
-        result.Success = true;
-        result.Token = token;
-        result.RefreshToken = refreshToken;
-        result.UserId = user.Id;
-        result.DisplayName = user.DisplayName;
-        result.Email = user.Email;
+	public async Task<AuthResult> LoginAsync(LoginRequest request)
+	{
+		var result = new AuthResult();
 
-        return result;
-    }
+		var user = await _userManager.FindByEmailAsync(request.Email);
+		if (user == null)
+		{
+			result.Errors.Add("Invalid email or password");
+			return result;
+		}
 
-    public async Task<AuthResult> LoginAsync(LoginRequest request)
-    {
-        var result = new AuthResult();
+		var signInResult = await _signInManager.CheckPasswordSignInAsync(user, request.Password, false);
+		if (!signInResult.Succeeded)
+		{
+			result.Errors.Add("Invalid email or password");
+			return result;
+		}
 
-        var user = await _userManager.FindByEmailAsync(request.Email);
-        if (user == null)
-        {
-            result.Errors.Add("Invalid email or password");
-            return result;
-        }
+		user.LastActiveAt = DateTime.UtcNow;
+		await _userManager.UpdateAsync(user);
 
-        var signInResult = await _signInManager.CheckPasswordSignInAsync(user, request.Password, false);
-        if (!signInResult.Succeeded)
-        {
-            result.Errors.Add("Invalid email or password");
-            return result;
-        }
+		var jwtToken = await GenerateJwtTokenAsync(user);
+		var refresh = await CreateAndStoreRefreshTokenAsync(user.Id);
 
-        // Update last active
-        user.LastActiveAt = DateTime.UtcNow;
-        await _userManager.UpdateAsync(user);
+		result.Success = true;
+		result.Token = jwtToken;
+		result.RefreshToken = refresh.Token;
+		result.UserId = user.Id;
+		result.DisplayName = user.DisplayName;
+		result.Email = user.Email;
+		return result;
+	}
 
-        // Generate tokens
-        var token = await GenerateJwtTokenAsync(user);
-        var refreshToken = GenerateRefreshToken();
+	public async Task<AuthResult> RefreshTokenAsync(string refreshToken)
+	{
+		var result = new AuthResult();
 
-        result.Success = true;
-        result.Token = token;
-        result.RefreshToken = refreshToken;
-        result.UserId = user.Id;
-        result.DisplayName = user.DisplayName;
-        result.Email = user.Email;
+		var existing = await _context.RefreshTokens
+			.Include(rt => rt.User)
+			.FirstOrDefaultAsync(rt => rt.Token == refreshToken);
 
-        return result;
-    }
+		if (existing == null || !existing.IsActive)
+		{
+			result.Errors.Add("Invalid or expired refresh token");
+			return result;
+		}
 
-    public async Task<AuthResult> RefreshTokenAsync(string refreshToken)
-    {
-        var result = new AuthResult();
+		// rotate token
+		existing.RevokedAt = DateTime.UtcNow;
+		var newRefresh = await CreateAndStoreRefreshTokenAsync(existing.UserId);
+		existing.ReplacedByToken = newRefresh.Token;
+		await _context.SaveChangesAsync();
 
-        // In a real app, you'd validate the refresh token against the database
-        // For now, we'll just return an error
-        result.Errors.Add("Refresh token validation not implemented");
-        return result;
-    }
+		var jwtToken = await GenerateJwtTokenAsync(existing.User);
 
-    public async Task<bool> LogoutAsync(string userId)
-    {
-        // In a real app, you'd invalidate the refresh token
-        // For now, we'll just return true
-        return true;
-    }
+		result.Success = true;
+		result.Token = jwtToken;
+		result.RefreshToken = newRefresh.Token;
+		result.UserId = existing.User.Id;
+		result.DisplayName = existing.User.DisplayName;
+		result.Email = existing.User.Email;
+		return result;
+	}
 
-    public async Task<bool> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            return false;
-        }
+	public async Task<bool> LogoutAsync(string userId)
+	{
+		var tokens = await _context.RefreshTokens
+			.Where(rt => rt.UserId == userId && rt.IsActive)
+			.ToListAsync();
 
-        var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
-        return result.Succeeded;
-    }
+		foreach (var t in tokens)
+		{
+			t.RevokedAt = DateTime.UtcNow;
+		}
 
-    private async Task<string> GenerateJwtTokenAsync(ApplicationUser user)
-    {
-        var claims = new List<Claim>
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id),
-            new Claim(ClaimTypes.Name, user.UserName ?? ""),
-            new Claim(ClaimTypes.Email, user.Email ?? ""),
-            new Claim("sub", user.Id),
-            new Claim("display_name", user.DisplayName)
-        };
+		await _context.SaveChangesAsync();
+		return true;
+	}
 
-        var roles = await _userManager.GetRolesAsync(user);
-        foreach (var role in roles)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, role));
-        }
+	public async Task<bool> ChangePasswordAsync(string userId, string currentPassword, string newPassword)
+	{
+		var user = await _userManager.FindByIdAsync(userId);
+		if (user == null)
+		{
+			return false;
+		}
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+		var change = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+		if (!change.Succeeded)
+		{
+			return false;
+		}
 
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddDays(int.Parse(_configuration["Jwt:ExpiryInDays"]!)),
-            signingCredentials: credentials
-        );
+		// revoke all active refresh tokens after password change
+		await LogoutAsync(userId);
+		return true;
+	}
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
-    }
+	private async Task<string> GenerateJwtTokenAsync(ApplicationUser user)
+	{
+		var claims = new List<Claim>
+		{
+			new Claim(ClaimTypes.NameIdentifier, user.Id),
+			new Claim(ClaimTypes.Name, user.UserName ?? string.Empty),
+			new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
+			new Claim("sub", user.Id),
+			new Claim("display_name", user.DisplayName)
+		};
 
-    private string GenerateRefreshToken()
-    {
-        // In a real app, you'd generate a secure random token
-        return Guid.NewGuid().ToString();
-    }
+		var roles = await _userManager.GetRolesAsync(user);
+		foreach (var role in roles)
+		{
+			claims.Add(new Claim(ClaimTypes.Role, role));
+		}
+
+		var keyString = _configuration.GetValue<string>("Jwt:Key");
+		if (string.IsNullOrWhiteSpace(keyString))
+		{
+			throw new InvalidOperationException("JWT key is not configured");
+		}
+		var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
+		var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+		var issuer = _configuration.GetValue<string>("Jwt:Issuer");
+		var audience = _configuration.GetValue<string>("Jwt:Audience");
+		var expiryDays = _configuration.GetValue<int>("Jwt:ExpiryInDays");
+
+		var token = new JwtSecurityToken(
+			issuer: issuer,
+			audience: audience,
+			claims: claims,
+			expires: DateTime.UtcNow.AddDays(expiryDays <= 0 ? 7 : expiryDays),
+			signingCredentials: credentials
+		);
+
+		return new JwtSecurityTokenHandler().WriteToken(token);
+	}
+
+	private async Task<RefreshToken> CreateAndStoreRefreshTokenAsync(string userId)
+	{
+		var token = Convert.ToBase64String(Guid.NewGuid().ToByteArray());
+		var expiresDays = 30;
+		var refresh = new RefreshToken
+		{
+			Token = token,
+			UserId = userId,
+			CreatedAt = DateTime.UtcNow,
+			ExpiresAt = DateTime.UtcNow.AddDays(expiresDays)
+		};
+		_context.RefreshTokens.Add(refresh);
+		await _context.SaveChangesAsync();
+		return refresh;
+	}
 }
 
