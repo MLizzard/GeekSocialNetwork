@@ -72,6 +72,15 @@ public class PostService : IPostService
 
     public async Task<Post> CreateAsync(CreatePostRequest request, string authorId)
     {
+        // Check if user is a member of the community
+        var isMember = await _context.CommunityMembers
+            .AnyAsync(cm => cm.CommunityId == request.CommunityId && cm.UserId == authorId);
+
+        if (!isMember)
+        {
+            throw new UnauthorizedAccessException("User must be a member of the community to create posts");
+        }
+
         var post = new Post
         {
             Title = request.Title,
@@ -119,16 +128,34 @@ public class PostService : IPostService
     public async Task<bool> DeleteAsync(int id, string userId)
     {
         var post = await _context.Posts
-            .FirstOrDefaultAsync(p => p.Id == id && p.AuthorId == userId);
+            .Include(p => p.Community)
+            .FirstOrDefaultAsync(p => p.Id == id);
 
-        if (post == null)
+        if (post == null || !post.IsActive)
         {
             return false;
         }
 
-        post.IsActive = false;
-        await _context.SaveChangesAsync();
-        return true;
+        // Check if user is the author
+        if (post.AuthorId == userId)
+        {
+            post.IsActive = false;
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        // Check if user is admin or moderator of the community
+        var membership = await _context.CommunityMembers
+            .FirstOrDefaultAsync(cm => cm.CommunityId == post.CommunityId && cm.UserId == userId);
+
+        if (membership != null && (membership.Role == CommunityRole.Admin || membership.Role == CommunityRole.Moderator))
+        {
+            post.IsActive = false;
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        return false;
     }
 
     public async Task<bool> LikePostAsync(int postId, string userId)

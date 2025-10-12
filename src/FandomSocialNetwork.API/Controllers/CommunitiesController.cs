@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using FandomSocialNetwork.API.Services;
+using FandomSocialNetwork.API.Models;
 
 namespace FandomSocialNetwork.API.Controllers;
 
@@ -155,5 +156,29 @@ public class CommunitiesController : ControllerBase
         var members = await _communityService.GetMembersAsync(id, page, pageSize);
         return Ok(members);
     }
+
+    [HttpPut("{id}/members/{memberId}/role")]
+    [Authorize]
+    public async Task<IActionResult> UpdateMemberRole(int id, string memberId, [FromBody] UpdateMemberRoleRequest request)
+    {
+        var adminId = User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(adminId))
+        {
+            return Unauthorized();
+        }
+
+        var ok = await _communityService.UpdateMemberRoleAsync(id, memberId, request.Role, adminId);
+        if (!ok)
+        {
+            return Forbid();
+        }
+
+        return Ok();
+    }
+}
+
+public class UpdateMemberRoleRequest
+{
+    public CommunityRole Role { get; set; }
 }
 

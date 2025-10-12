@@ -53,13 +53,21 @@ public class CommunityService : ICommunityService
 
     public async Task<Community> CreateAsync(CreateCommunityRequest request, string creatorId)
     {
+        var baseSlug = GenerateSlug(request.Name);
+        var slug = baseSlug;
+        var suffix = 1;
+        while (await _context.Communities.AnyAsync(c => c.Slug == slug))
+        {
+            slug = $"{baseSlug}-{suffix++}";
+        }
+
         var community = new Community
         {
             Name = request.Name,
             Description = request.Description,
             AvatarUrl = request.AvatarUrl,
             CoverImageUrl = request.CoverImageUrl,
-            Slug = GenerateSlug(request.Name),
+            Slug = slug,
             IsPublic = request.IsPublic,
             CreatorId = creatorId,
             CreatedAt = DateTime.UtcNow
@@ -96,7 +104,14 @@ public class CommunityService : ICommunityService
         if (request.Name != null)
         {
             community.Name = request.Name;
-            community.Slug = GenerateSlug(request.Name);
+            var baseSlug = GenerateSlug(request.Name);
+            var slug = baseSlug;
+            var suffix = 1;
+            while (await _context.Communities.AnyAsync(c => c.Slug == slug && c.Id != id))
+            {
+                slug = $"{baseSlug}-{suffix++}";
+            }
+            community.Slug = slug;
         }
 
         if (request.Description != null)

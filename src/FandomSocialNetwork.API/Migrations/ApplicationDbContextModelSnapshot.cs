@@ -204,6 +204,9 @@ namespace FandomSocialNetwork.API.Migrations
 
                     b.HasIndex("CreatorId");
 
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
                     b.ToTable("Communities");
                 });
 

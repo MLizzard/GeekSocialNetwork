@@ -30,6 +30,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey(c => c.CreatorId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Entity<Community>()
+            .HasIndex(c => c.Slug)
+            .IsUnique();
+
         // Post relationships
         builder.Entity<Post>()
             .HasOne(p => p.Author)
