@@ -9,11 +9,13 @@ public class UserService : IUserService
 {
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly INotificationService _notificationService;
 
-    public UserService(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public UserService(ApplicationDbContext context, UserManager<ApplicationUser> userManager, INotificationService notificationService)
     {
         _context = context;
         _userManager = userManager;
+        _notificationService = notificationService;
     }
 
     public async Task<ApplicationUser?> GetByIdAsync(string id)
@@ -94,6 +96,21 @@ public class UserService : IUserService
 
         _context.Follows.Add(follow);
         await _context.SaveChangesAsync();
+
+        // Notify the followed user about new follower
+        var follower = await _userManager.FindByIdAsync(followerId);
+        if (follower != null)
+        {
+            await _notificationService.CreateAsync(new CreateNotificationRequest
+            {
+                UserId = followedId,
+                Title = "New Follower",
+                Message = $"{follower.DisplayName} started following you",
+                Type = NotificationType.NewFollower,
+                RelatedEntityId = follow.Id
+            });
+        }
+
         return true;
     }
 

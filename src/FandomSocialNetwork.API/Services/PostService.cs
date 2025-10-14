@@ -7,10 +7,12 @@ namespace FandomSocialNetwork.API.Services;
 public class PostService : IPostService
 {
     private readonly ApplicationDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public PostService(ApplicationDbContext context)
+    public PostService(ApplicationDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<Post?> GetByIdAsync(int id)
@@ -177,6 +179,28 @@ public class PostService : IPostService
 
         _context.Likes.Add(like);
         await _context.SaveChangesAsync();
+
+        // Notify post author about new like
+        var post = await _context.Posts
+            .Include(p => p.Author)
+            .FirstOrDefaultAsync(p => p.Id == postId);
+
+        if (post != null && post.AuthorId != userId)
+        {
+            var liker = await _context.Users.FindAsync(userId);
+            if (liker != null)
+            {
+                await _notificationService.CreateAsync(new CreateNotificationRequest
+                {
+                    UserId = post.AuthorId,
+                    Title = "New Like",
+                    Message = $"{liker.DisplayName} liked your post",
+                    Type = NotificationType.NewLike,
+                    RelatedEntityId = postId
+                });
+            }
+        }
+
         return true;
     }
 

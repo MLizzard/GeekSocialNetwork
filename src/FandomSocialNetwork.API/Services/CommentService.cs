@@ -7,10 +7,12 @@ namespace FandomSocialNetwork.API.Services;
 public class CommentService : ICommentService
 {
     private readonly ApplicationDbContext _context;
+    private readonly INotificationService _notificationService;
 
-    public CommentService(ApplicationDbContext context)
+    public CommentService(ApplicationDbContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<Comment?> GetByIdAsync(int id)
@@ -59,6 +61,50 @@ public class CommentService : ICommentService
 
         _context.Comments.Add(comment);
         await _context.SaveChangesAsync();
+
+        // Load comment with author for notification
+        comment = await _context.Comments
+            .Include(c => c.Author)
+            .FirstOrDefaultAsync(c => c.Id == comment.Id);
+
+        // Load post with author for notification
+        var post = await _context.Posts
+            .Include(p => p.Author)
+            .FirstOrDefaultAsync(p => p.Id == request.PostId);
+
+        if (post != null && post.AuthorId != authorId && comment != null)
+        {
+            // Notify post author about new comment
+            await _notificationService.CreateAsync(new CreateNotificationRequest
+            {
+                UserId = post.AuthorId,
+                Title = "New Comment",
+                Message = $"{comment.Author?.DisplayName ?? "Someone"} commented on your post",
+                Type = NotificationType.NewComment,
+                RelatedEntityId = comment.Id
+            });
+        }
+
+        // If this is a reply to a comment, notify the parent comment author
+        if (request.ParentCommentId.HasValue)
+        {
+            var parentComment = await _context.Comments
+                .Include(c => c.Author)
+                .FirstOrDefaultAsync(c => c.Id == request.ParentCommentId.Value);
+
+            if (parentComment != null && parentComment.AuthorId != authorId)
+            {
+                await _notificationService.CreateAsync(new CreateNotificationRequest
+                {
+                    UserId = parentComment.AuthorId,
+                    Title = "New Reply",
+                    Message = $"{comment.Author?.DisplayName ?? "Someone"} replied to your comment",
+                    Type = NotificationType.NewComment,
+                    RelatedEntityId = comment.Id
+                });
+            }
+        }
+
         return comment;
     }
 

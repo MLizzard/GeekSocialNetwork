@@ -92,6 +92,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<FandomSocialNetwork.API.Hubs.NotificationHub>("/notificationHub");
 
 app.Run();
 

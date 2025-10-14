@@ -1,16 +1,20 @@
 using FandomSocialNetwork.API.Data;
 using FandomSocialNetwork.API.Models;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using FandomSocialNetwork.API.Hubs;
 
 namespace FandomSocialNetwork.API.Services;
 
 public class NotificationService : INotificationService
 {
     private readonly ApplicationDbContext _context;
+    private readonly IHubContext<NotificationHub> _hubContext;
 
-    public NotificationService(ApplicationDbContext context)
+    public NotificationService(ApplicationDbContext context, IHubContext<NotificationHub> hubContext)
     {
         _context = context;
+        _hubContext = hubContext;
     }
 
     public async Task<IEnumerable<Notification>> GetUserNotificationsAsync(string userId, int page = 1, int pageSize = 20)
@@ -43,6 +47,10 @@ public class NotificationService : INotificationService
 
         _context.Notifications.Add(notification);
         await _context.SaveChangesAsync();
+
+        // Send real-time notification via SignalR
+        await _hubContext.Clients.Group($"user_{request.UserId}").SendAsync("ReceiveNotification", notification);
+
         return notification;
     }
 
