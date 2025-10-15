@@ -9,7 +9,9 @@ public interface IPostService
     Task<IEnumerable<Post>> GetByUserAsync(string userId, int page = 1, int pageSize = 20);
     Task<IEnumerable<Post>> GetFeedAsync(string userId, int page = 1, int pageSize = 20);
     Task<Post> CreateAsync(CreatePostRequest request, string authorId);
+    Task<Post> CreateAsync(CreatePostFormRequest request, string authorId);
     Task<Post?> UpdateAsync(int id, UpdatePostRequest request, string userId);
+    Task<Post?> UpdateAsync(int id, UpdatePostFormRequest request, string userId);
     Task<bool> DeleteAsync(int id, string userId);
     Task<bool> LikePostAsync(int postId, string userId);
     Task<bool> UnlikePostAsync(int postId, string userId);
@@ -26,11 +28,30 @@ public class CreatePostRequest
     public int CommunityId { get; set; }
 }
 
+public class CreatePostFormRequest
+{
+    public string Title { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
+    public IFormFile? ImageFile { get; set; }
+    public IFormFile? VideoFile { get; set; }
+    public PostType Type { get; set; } = PostType.Text;
+    public int CommunityId { get; set; }
+}
+
 public class UpdatePostRequest
 {
     public string? Title { get; set; }
     public string? Content { get; set; }
     public string? ImageUrl { get; set; }
+    public PostType? Type { get; set; }
+}
+
+public class UpdatePostFormRequest
+{
+    public string? Title { get; set; }
+    public string? Content { get; set; }
+    public IFormFile? ImageFile { get; set; }
+    public IFormFile? VideoFile { get; set; }
     public PostType? Type { get; set; }
 }
 

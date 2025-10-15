@@ -10,12 +10,18 @@ public class UserService : IUserService
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly INotificationService _notificationService;
+    private readonly IFileUploadService _fileUploadService;
 
-    public UserService(ApplicationDbContext context, UserManager<ApplicationUser> userManager, INotificationService notificationService)
+    public UserService(
+        ApplicationDbContext context, 
+        UserManager<ApplicationUser> userManager, 
+        INotificationService notificationService,
+        IFileUploadService fileUploadService)
     {
         _context = context;
         _userManager = userManager;
         _notificationService = notificationService;
+        _fileUploadService = fileUploadService;
     }
 
     public async Task<ApplicationUser?> GetByIdAsync(string id)
@@ -62,6 +68,67 @@ public class UserService : IUserService
 
         if (request.CoverImageUrl != null)
             user.CoverImageUrl = request.CoverImageUrl;
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            return null;
+        }
+
+        return user;
+    }
+
+    public async Task<ApplicationUser?> UpdateProfileAsync(string userId, UpdateProfileFormRequest request)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return null;
+        }
+
+        if (request.DisplayName != null)
+            user.DisplayName = request.DisplayName;
+
+        if (request.Bio != null)
+            user.Bio = request.Bio;
+
+        // Handle avatar file upload
+        if (request.AvatarFile != null)
+        {
+            var avatarResult = await _fileUploadService.UploadImageAsync(request.AvatarFile);
+            if (avatarResult.Success)
+            {
+                // Delete old avatar if exists
+                if (!string.IsNullOrEmpty(user.AvatarUrl))
+                {
+                    await _fileUploadService.DeleteFileAsync(user.AvatarUrl);
+                }
+                user.AvatarUrl = avatarResult.FileUrl;
+            }
+        }
+        else if (request.AvatarUrl != null)
+        {
+            user.AvatarUrl = request.AvatarUrl;
+        }
+
+        // Handle cover image file upload
+        if (request.CoverImageFile != null)
+        {
+            var coverResult = await _fileUploadService.UploadImageAsync(request.CoverImageFile);
+            if (coverResult.Success)
+            {
+                // Delete old cover image if exists
+                if (!string.IsNullOrEmpty(user.CoverImageUrl))
+                {
+                    await _fileUploadService.DeleteFileAsync(user.CoverImageUrl);
+                }
+                user.CoverImageUrl = coverResult.FileUrl;
+            }
+        }
+        else if (request.CoverImageUrl != null)
+        {
+            user.CoverImageUrl = request.CoverImageUrl;
+        }
 
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)

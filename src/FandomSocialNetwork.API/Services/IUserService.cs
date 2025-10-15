@@ -8,6 +8,7 @@ public interface IUserService
     Task<ApplicationUser?> GetByUsernameAsync(string username);
     Task<IEnumerable<ApplicationUser>> SearchAsync(string query, int page = 1, int pageSize = 20);
     Task<ApplicationUser?> UpdateProfileAsync(string userId, UpdateProfileRequest request);
+    Task<ApplicationUser?> UpdateProfileAsync(string userId, UpdateProfileFormRequest request);
     Task<bool> FollowUserAsync(string followerId, string followedId);
     Task<bool> UnfollowUserAsync(string followerId, string followedId);
     Task<bool> IsFollowingAsync(string followerId, string followedId);
@@ -22,6 +23,16 @@ public class UpdateProfileRequest
     public string? Bio { get; set; }
     public string? AvatarUrl { get; set; }
     public string? CoverImageUrl { get; set; }
+}
+
+public class UpdateProfileFormRequest
+{
+    public string? DisplayName { get; set; }
+    public string? Bio { get; set; }
+    public IFormFile? AvatarFile { get; set; }
+    public IFormFile? CoverImageFile { get; set; }
+    public string? AvatarUrl { get; set; } // Для сохранения существующего URL
+    public string? CoverImageUrl { get; set; } // Для сохранения существующего URL
 }
 
 public class UserStatistics

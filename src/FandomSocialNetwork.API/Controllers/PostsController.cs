@@ -58,7 +58,7 @@ public class PostsController : ControllerBase
 
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> Create([FromBody] CreatePostRequest request)
+    public async Task<IActionResult> Create([FromForm] CreatePostFormRequest request)
     {
         var userId = User.FindFirst("sub")?.Value;
         if (string.IsNullOrEmpty(userId))
@@ -72,7 +72,7 @@ public class PostsController : ControllerBase
 
     [HttpPut("{id}")]
     [Authorize]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdatePostRequest request)
+    public async Task<IActionResult> Update(int id, [FromForm] UpdatePostFormRequest request)
     {
         var userId = User.FindFirst("sub")?.Value;
         if (string.IsNullOrEmpty(userId))
