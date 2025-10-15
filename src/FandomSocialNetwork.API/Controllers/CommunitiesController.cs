@@ -30,6 +30,13 @@ public class CommunitiesController : ControllerBase
         return Ok(communities);
     }
 
+    [HttpGet("search/advanced")]
+    public async Task<IActionResult> AdvancedSearch([FromQuery] CommunitySearchFilter filter)
+    {
+        var communities = await _communityService.SearchAsync(filter);
+        return Ok(communities);
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {

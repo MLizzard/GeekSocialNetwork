@@ -51,6 +51,66 @@ public class CommunityService : ICommunityService
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Community>> SearchAsync(CommunitySearchFilter filter)
+    {
+        var query = _context.Communities
+            .Where(c => c.IsActive)
+            .Include(c => c.Creator)
+            .Include(c => c.Members)
+            .AsQueryable();
+
+        // Apply filters
+        if (!string.IsNullOrEmpty(filter.Query))
+        {
+            query = query.Where(c => 
+                c.Name.Contains(filter.Query) || 
+                c.Description!.Contains(filter.Query));
+        }
+
+        if (!string.IsNullOrEmpty(filter.CreatorId))
+        {
+            query = query.Where(c => c.CreatorId == filter.CreatorId);
+        }
+
+        if (filter.IsPublic.HasValue)
+        {
+            query = query.Where(c => c.IsPublic == filter.IsPublic.Value);
+        }
+
+        if (filter.FromDate.HasValue)
+        {
+            query = query.Where(c => c.CreatedAt >= filter.FromDate.Value);
+        }
+
+        if (filter.ToDate.HasValue)
+        {
+            query = query.Where(c => c.CreatedAt <= filter.ToDate.Value);
+        }
+
+        // Apply sorting
+        var sortBy = filter.SortBy?.ToLower() ?? "date";
+        var sortOrder = filter.SortOrder?.ToLower() ?? "desc";
+
+        query = sortBy switch
+        {
+            "name" => sortOrder == "asc"
+                ? query.OrderBy(c => c.Name)
+                : query.OrderByDescending(c => c.Name),
+            "members" => sortOrder == "asc"
+                ? query.OrderBy(c => c.Members.Count)
+                : query.OrderByDescending(c => c.Members.Count),
+            _ => sortOrder == "asc"
+                ? query.OrderBy(c => c.CreatedAt)
+                : query.OrderByDescending(c => c.CreatedAt)
+        };
+
+        // Apply pagination
+        return await query
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+    }
+
     public async Task<Community> CreateAsync(CreateCommunityRequest request, string creatorId)
     {
         var baseSlug = GenerateSlug(request.Name);

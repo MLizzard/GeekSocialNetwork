@@ -340,5 +340,72 @@ public class PostService : IPostService
         return await _context.Likes
             .CountAsync(l => l.PostId == postId);
     }
+
+    public async Task<IEnumerable<Post>> SearchAsync(PostSearchFilter filter)
+    {
+        var query = _context.Posts
+            .Where(p => p.IsActive)
+            .Include(p => p.Author)
+            .Include(p => p.Community)
+            .Include(p => p.Likes)
+            .Include(p => p.Comments)
+            .AsQueryable();
+
+        // Apply filters
+        if (!string.IsNullOrEmpty(filter.Query))
+        {
+            query = query.Where(p => 
+                p.Title.Contains(filter.Query) || 
+                p.Content.Contains(filter.Query));
+        }
+
+        if (filter.CommunityId.HasValue)
+        {
+            query = query.Where(p => p.CommunityId == filter.CommunityId.Value);
+        }
+
+        if (!string.IsNullOrEmpty(filter.AuthorId))
+        {
+            query = query.Where(p => p.AuthorId == filter.AuthorId);
+        }
+
+        if (filter.Type.HasValue)
+        {
+            query = query.Where(p => p.Type == filter.Type.Value);
+        }
+
+        if (filter.FromDate.HasValue)
+        {
+            query = query.Where(p => p.CreatedAt >= filter.FromDate.Value);
+        }
+
+        if (filter.ToDate.HasValue)
+        {
+            query = query.Where(p => p.CreatedAt <= filter.ToDate.Value);
+        }
+
+        // Apply sorting
+        var sortBy = filter.SortBy?.ToLower() ?? "date";
+        var sortOrder = filter.SortOrder?.ToLower() ?? "desc";
+
+        query = sortBy switch
+        {
+            "likes" => sortOrder == "asc" 
+                ? query.OrderBy(p => p.Likes.Count)
+                : query.OrderByDescending(p => p.Likes.Count),
+            "comments" => sortOrder == "asc"
+                ? query.OrderBy(p => p.Comments.Count(c => c.IsActive))
+                : query.OrderByDescending(p => p.Comments.Count(c => c.IsActive)),
+            _ => sortOrder == "asc"
+                ? query.OrderBy(p => p.CreatedAt)
+                : query.OrderByDescending(p => p.CreatedAt)
+        };
+
+        // Apply pagination
+        return await query
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync();
+    }
 }
 

@@ -170,5 +170,12 @@ public class PostsController : ControllerBase
         var isLiked = await _postService.IsLikedByUserAsync(id, userId);
         return Ok(new { isLiked });
     }
+
+    [HttpGet("search")]
+    public async Task<IActionResult> Search([FromQuery] PostSearchFilter filter)
+    {
+        var posts = await _postService.SearchAsync(filter);
+        return Ok(posts);
+    }
 }
 
