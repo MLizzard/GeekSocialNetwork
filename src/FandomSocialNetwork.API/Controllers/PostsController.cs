@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using FandomSocialNetwork.API.Services;
+using FandomSocialNetwork.API.Helpers;
 
 namespace FandomSocialNetwork.API.Controllers;
 
@@ -46,7 +47,7 @@ public class PostsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetFeed([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -58,9 +59,23 @@ public class PostsController : ControllerBase
 
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> Create([FromForm] CreatePostFormRequest request)
+    public async Task<IActionResult> Create([FromBody] CreatePostRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var post = await _postService.CreateAsync(request, userId);
+        return CreatedAtAction(nameof(GetById), new { id = post.Id }, post);
+    }
+
+    [HttpPost("with-file")]
+    [Authorize]
+    public async Task<IActionResult> CreateWithFile([FromForm] CreatePostFormRequest request)
+    {
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -74,7 +89,7 @@ public class PostsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Update(int id, [FromForm] UpdatePostFormRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -94,7 +109,7 @@ public class PostsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -114,7 +129,7 @@ public class PostsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Like(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -134,7 +149,7 @@ public class PostsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Unlike(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -161,7 +176,7 @@ public class PostsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> IsLiked(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();

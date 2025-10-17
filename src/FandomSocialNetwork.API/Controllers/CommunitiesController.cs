@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using FandomSocialNetwork.API.Services;
 using FandomSocialNetwork.API.Models;
+using FandomSocialNetwork.API.Helpers;
 
 namespace FandomSocialNetwork.API.Controllers;
 
@@ -67,7 +68,7 @@ public class CommunitiesController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Create([FromBody] CreateCommunityRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -81,7 +82,7 @@ public class CommunitiesController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateCommunityRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -101,7 +102,7 @@ public class CommunitiesController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -121,7 +122,7 @@ public class CommunitiesController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Join(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -141,7 +142,7 @@ public class CommunitiesController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Leave(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -168,7 +169,7 @@ public class CommunitiesController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateMemberRole(int id, string memberId, [FromBody] UpdateMemberRoleRequest request)
     {
-        var adminId = User.FindFirst("sub")?.Value;
+        var adminId = User.GetUserId();
         if (string.IsNullOrEmpty(adminId))
         {
             return Unauthorized();

@@ -11,7 +11,13 @@ using Microsoft.Extensions.FileProviders;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // Ignore cycles to prevent JSON serialization errors
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.WriteIndented = false;
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -33,6 +39,25 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultTokenProviders();
 
 // JWT Authentication
+var jwtKey = builder.Configuration["Jwt:Key"];
+var jwtIssuer = builder.Configuration["Jwt:Issuer"];
+var jwtAudience = builder.Configuration["Jwt:Audience"];
+
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new InvalidOperationException("JWT Key is not configured in appsettings.json");
+}
+
+if (string.IsNullOrWhiteSpace(jwtIssuer))
+{
+    throw new InvalidOperationException("JWT Issuer is not configured in appsettings.json");
+}
+
+if (string.IsNullOrWhiteSpace(jwtAudience))
+{
+    throw new InvalidOperationException("JWT Audience is not configured in appsettings.json");
+}
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -46,9 +71,95 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
-        ValidIssuer = builder.Configuration["Jwt:Issuer"],
-        ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]))
+        ValidIssuer = jwtIssuer,
+        ValidAudience = jwtAudience,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        ClockSkew = TimeSpan.Zero // Remove delay of token when expire
+    };
+
+    // Add event handlers for debugging
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            try
+            {
+                var logger = context.HttpContext.RequestServices.GetService<ILogger<Program>>();
+                if (logger != null)
+                {
+                    logger.LogError(context.Exception, "Authentication failed");
+                    
+                    if (context.Exception != null)
+                    {
+                        logger.LogError("Exception type: {ExceptionType}", context.Exception.GetType().Name);
+                        logger.LogError("Exception message: {ExceptionMessage}", context.Exception.Message);
+                        
+                        if (context.Exception is SecurityTokenExpiredException)
+                        {
+                            logger.LogError("Token has expired");
+                        }
+                        else if (context.Exception is SecurityTokenInvalidSignatureException)
+                        {
+                            logger.LogError("Token signature is invalid");
+                        }
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Authentication failed: {context.Exception?.Message}");
+                }
+            }
+            catch
+            {
+                Console.WriteLine($"Authentication failed: {context.Exception?.Message}");
+            }
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = context =>
+        {
+            try
+            {
+                var logger = context.HttpContext.RequestServices.GetService<ILogger<Program>>();
+                logger?.LogInformation("Token validated successfully");
+            }
+            catch
+            {
+                Console.WriteLine("Token validated successfully");
+            }
+            return Task.CompletedTask;
+        },
+        OnChallenge = context =>
+        {
+            try
+            {
+                var logger = context.HttpContext.RequestServices.GetService<ILogger<Program>>();
+                if (logger != null)
+                {
+                    logger.LogWarning("Challenge: {Error} - {ErrorDescription}", context.Error, context.ErrorDescription);
+                    
+                    // Check if Authorization header is present
+                    var authHeader = context.Request.Headers["Authorization"].ToString();
+                    if (string.IsNullOrEmpty(authHeader))
+                    {
+                        logger.LogWarning("Authorization header is missing");
+                    }
+                    else
+                    {
+                        logger.LogInformation("Authorization header present: {HeaderPrefix}...", 
+                            authHeader.Substring(0, Math.Min(20, authHeader.Length)));
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Challenge: {context.Error} - {context.ErrorDescription}");
+                }
+            }
+            catch
+            {
+                Console.WriteLine($"Challenge: {context.Error} - {context.ErrorDescription}");
+            }
+            return Task.CompletedTask;
+        }
     };
 });
 

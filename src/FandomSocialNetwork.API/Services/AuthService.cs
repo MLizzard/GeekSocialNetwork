@@ -168,10 +168,13 @@ public class AuthService : IAuthService
 	{
 		var claims = new List<Claim>
 		{
+			new Claim(JwtRegisteredClaimNames.Sub, user.Id),
+			new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+			new Claim(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
 			new Claim(ClaimTypes.NameIdentifier, user.Id),
 			new Claim(ClaimTypes.Name, user.UserName ?? string.Empty),
 			new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
-			new Claim("sub", user.Id),
+			new Claim(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
 			new Claim("display_name", user.DisplayName)
 		};
 
@@ -192,6 +195,16 @@ public class AuthService : IAuthService
 		var issuer = _configuration.GetValue<string>("Jwt:Issuer");
 		var audience = _configuration.GetValue<string>("Jwt:Audience");
 		var expiryDays = _configuration.GetValue<int>("Jwt:ExpiryInDays");
+
+		if (string.IsNullOrWhiteSpace(issuer))
+		{
+			throw new InvalidOperationException("JWT Issuer is not configured");
+		}
+
+		if (string.IsNullOrWhiteSpace(audience))
+		{
+			throw new InvalidOperationException("JWT Audience is not configured");
+		}
 
 		var token = new JwtSecurityToken(
 			issuer: issuer,

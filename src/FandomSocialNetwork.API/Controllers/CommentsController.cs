@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using FandomSocialNetwork.API.Services;
+using FandomSocialNetwork.API.Helpers;
 
 namespace FandomSocialNetwork.API.Controllers;
 
@@ -46,7 +47,7 @@ public class CommentsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Create([FromBody] CreateCommentRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -60,7 +61,7 @@ public class CommentsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateCommentRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -80,7 +81,7 @@ public class CommentsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Delete(int id)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();

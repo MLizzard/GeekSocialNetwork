@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using FandomSocialNetwork.API.Services;
 using FandomSocialNetwork.API.Models;
+using FandomSocialNetwork.API.Helpers;
 
 namespace FandomSocialNetwork.API.Controllers;
 
@@ -46,7 +47,7 @@ public class UsersController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetCurrentUser()
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -73,7 +74,7 @@ public class UsersController : ControllerBase
     [Authorize]
     public async Task<IActionResult> UpdateProfile([FromForm] UpdateProfileFormRequest request)
     {
-        var userId = User.FindFirst("sub")?.Value;
+        var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
@@ -93,7 +94,7 @@ public class UsersController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Follow(string id)
     {
-        var followerId = User.FindFirst("sub")?.Value;
+        var followerId = User.GetUserId();
         if (string.IsNullOrEmpty(followerId))
         {
             return Unauthorized();
@@ -113,7 +114,7 @@ public class UsersController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Unfollow(string id)
     {
-        var followerId = User.FindFirst("sub")?.Value;
+        var followerId = User.GetUserId();
         if (string.IsNullOrEmpty(followerId))
         {
             return Unauthorized();
@@ -154,7 +155,7 @@ public class UsersController : ControllerBase
     [Authorize]
     public async Task<IActionResult> IsFollowing(string id)
     {
-        var followerId = User.FindFirst("sub")?.Value;
+        var followerId = User.GetUserId();
         if (string.IsNullOrEmpty(followerId))
         {
             return Unauthorized();

@@ -51,7 +51,7 @@ public class FileUploadService : IFileUploadService
             }
 
             // Generate URL
-            var baseUrl = _configuration["BaseUrl"] ?? "https://localhost:7000";
+            var baseUrl = _configuration["BaseUrl"] ?? "https://localhost:60054";
             var relativePath = $"uploads/images/{fileName}";
             var fileUrl = $"{baseUrl}/{relativePath}";
 
@@ -97,7 +97,7 @@ public class FileUploadService : IFileUploadService
             }
 
             // Generate URL
-            var baseUrl = _configuration["BaseUrl"] ?? "https://localhost:7000";
+            var baseUrl = _configuration["BaseUrl"] ?? "https://localhost:60054";
             var relativePath = $"uploads/videos/{fileName}";
             var fileUrl = $"{baseUrl}/{relativePath}";
 
