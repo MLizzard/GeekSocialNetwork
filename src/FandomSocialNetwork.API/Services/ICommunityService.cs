@@ -1,4 +1,5 @@
 using FandomSocialNetwork.API.Models;
+using System.Text.Json.Serialization;
 
 namespace FandomSocialNetwork.API.Services;
 
@@ -16,6 +17,7 @@ public interface ICommunityService
     Task<bool> LeaveCommunityAsync(int communityId, string userId);
     Task<IEnumerable<CommunityMember>> GetMembersAsync(int communityId, int page = 1, int pageSize = 20);
     Task<bool> UpdateMemberRoleAsync(int communityId, string memberId, CommunityRole role, string adminId);
+    Task<CommunityMemberRemovalResult> RemoveMemberAsync(int communityId, string memberId, string adminId);
 }
 
 public class CommunitySearchFilter
@@ -33,37 +35,45 @@ public class CommunitySearchFilter
 
 public class CreateCommunityRequest
 {
-    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
     
-    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    [JsonPropertyName("description")]
     public string? Description { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("avatarUrl")]
+    [JsonPropertyName("avatarUrl")]
     public string? AvatarUrl { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("coverImageUrl")]
+    [JsonPropertyName("coverImageUrl")]
     public string? CoverImageUrl { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("isPublic")]
+    [JsonPropertyName("isPublic")]
     public bool IsPublic { get; set; } = true;
 }
 
 public class UpdateCommunityRequest
 {
-    [System.Text.Json.Serialization.JsonPropertyName("name")]
+    [JsonPropertyName("name")]
     public string? Name { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("description")]
+    [JsonPropertyName("description")]
     public string? Description { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("avatarUrl")]
+    [JsonPropertyName("avatarUrl")]
     public string? AvatarUrl { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("coverImageUrl")]
+    [JsonPropertyName("coverImageUrl")]
     public string? CoverImageUrl { get; set; }
     
-    [System.Text.Json.Serialization.JsonPropertyName("isPublic")]
+    [JsonPropertyName("isPublic")]
     public bool? IsPublic { get; set; }
+}
+
+public enum CommunityMemberRemovalResult
+{
+    Success,
+    NotFound,
+    Forbidden,
+    NotAllowed
 }
 

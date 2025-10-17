@@ -208,6 +208,28 @@ public class CommunitiesController : ControllerBase
 
         return Ok();
     }
+
+    [HttpDelete("{id}/members/{memberId}")]
+    [Authorize]
+    public async Task<IActionResult> RemoveMember(int id, string memberId)
+    {
+        var adminId = User.GetUserId();
+        if (string.IsNullOrEmpty(adminId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _communityService.RemoveMemberAsync(id, memberId, adminId);
+
+        return result switch
+        {
+            CommunityMemberRemovalResult.Success => NoContent(),
+            CommunityMemberRemovalResult.NotFound => NotFound(),
+            CommunityMemberRemovalResult.NotAllowed => BadRequest("Cannot remove this member"),
+            CommunityMemberRemovalResult.Forbidden => Forbid(),
+            _ => BadRequest()
+        };
+    }
 }
 
 public class UpdateMemberRoleRequest

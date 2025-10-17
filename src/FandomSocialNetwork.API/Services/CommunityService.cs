@@ -280,6 +280,43 @@ public class CommunityService : ICommunityService
         return true;
     }
 
+    public async Task<CommunityMemberRemovalResult> RemoveMemberAsync(int communityId, string memberId, string adminId)
+    {
+        var community = await _context.Communities
+            .FirstOrDefaultAsync(c => c.Id == communityId);
+
+        if (community == null)
+        {
+            return CommunityMemberRemovalResult.NotFound;
+        }
+
+        var adminMembership = await _context.CommunityMembers
+            .FirstOrDefaultAsync(cm => cm.CommunityId == communityId && cm.UserId == adminId);
+
+        var isCreator = community.CreatorId == adminId;
+        if (!isCreator && (adminMembership == null || adminMembership.Role != CommunityRole.Admin))
+        {
+            return CommunityMemberRemovalResult.Forbidden;
+        }
+
+        if (community.CreatorId == memberId || memberId == adminId)
+        {
+            return CommunityMemberRemovalResult.NotAllowed;
+        }
+
+        var membership = await _context.CommunityMembers
+            .FirstOrDefaultAsync(cm => cm.CommunityId == communityId && cm.UserId == memberId);
+
+        if (membership == null)
+        {
+            return CommunityMemberRemovalResult.NotFound;
+        }
+
+        _context.CommunityMembers.Remove(membership);
+        await _context.SaveChangesAsync();
+        return CommunityMemberRemovalResult.Success;
+    }
+
     private string GenerateSlug(string name)
     {
         return name.ToLowerInvariant()
