@@ -76,11 +76,21 @@ public class PostService : IPostService
 
     public async Task<Post> CreateAsync(CreatePostRequest request, string authorId)
     {
-        // Check if user is a member of the community
+        // Check if user is a member of the community or the creator
+        var community = await _context.Communities
+            .FirstOrDefaultAsync(c => c.Id == request.CommunityId);
+        
+        if (community == null)
+        {
+            throw new UnauthorizedAccessException("Community not found");
+        }
+
         var isMember = await _context.CommunityMembers
             .AnyAsync(cm => cm.CommunityId == request.CommunityId && cm.UserId == authorId);
+        
+        var isCreator = community.CreatorId == authorId;
 
-        if (!isMember)
+        if (!isMember && !isCreator)
         {
             throw new UnauthorizedAccessException("User must be a member of the community to create posts");
         }
@@ -103,11 +113,21 @@ public class PostService : IPostService
 
     public async Task<Post> CreateAsync(CreatePostFormRequest request, string authorId)
     {
-        // Check if user is a member of the community
+        // Check if user is a member of the community or the creator
+        var community = await _context.Communities
+            .FirstOrDefaultAsync(c => c.Id == request.CommunityId);
+        
+        if (community == null)
+        {
+            throw new UnauthorizedAccessException("Community not found");
+        }
+
         var isMember = await _context.CommunityMembers
             .AnyAsync(cm => cm.CommunityId == request.CommunityId && cm.UserId == authorId);
+        
+        var isCreator = community.CreatorId == authorId;
 
-        if (!isMember)
+        if (!isMember && !isCreator)
         {
             throw new UnauthorizedAccessException("User must be a member of the community to create posts");
         }

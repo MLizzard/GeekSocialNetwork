@@ -66,16 +66,41 @@ public class CommunitiesController : ControllerBase
 
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> Create([FromBody] CreateCommunityRequest request)
+    public async Task<IActionResult> Create([FromBody] CreateCommunityRequest? request)
     {
+        if (request == null)
+        {
+            return BadRequest("Request body is required");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(new { 
+                message = "Validation failed", 
+                errors = ModelState 
+            });
+        }
+
         var userId = User.GetUserId();
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized();
         }
 
-        var community = await _communityService.CreateAsync(request, userId);
-        return CreatedAtAction(nameof(GetById), new { id = community.Id }, community);
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            return BadRequest(new { message = "Name is required" });
+        }
+
+        try
+        {
+            var community = await _communityService.CreateAsync(request, userId);
+            return CreatedAtAction(nameof(GetById), new { id = community.Id }, community);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPut("{id}")]

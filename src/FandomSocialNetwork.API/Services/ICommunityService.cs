@@ -33,19 +33,37 @@ public class CommunitySearchFilter
 
 public class CreateCommunityRequest
 {
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
+    
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
     public string? Description { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("avatarUrl")]
     public string? AvatarUrl { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("coverImageUrl")]
     public string? CoverImageUrl { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("isPublic")]
     public bool IsPublic { get; set; } = true;
 }
 
 public class UpdateCommunityRequest
 {
+    [System.Text.Json.Serialization.JsonPropertyName("name")]
     public string? Name { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("description")]
     public string? Description { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("avatarUrl")]
     public string? AvatarUrl { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("coverImageUrl")]
     public string? CoverImageUrl { get; set; }
+    
+    [System.Text.Json.Serialization.JsonPropertyName("isPublic")]
     public bool? IsPublic { get; set; }
 }
 
