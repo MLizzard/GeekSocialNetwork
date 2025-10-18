@@ -14,6 +14,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Post> Posts { get; set; }
     public DbSet<Comment> Comments { get; set; }
     public DbSet<Like> Likes { get; set; }
+    public DbSet<CommentLike> CommentLikes { get; set; }
     public DbSet<Follow> Follows { get; set; }
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<CommunityMember> CommunityMembers { get; set; }
@@ -129,6 +130,22 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         // Indexes
         builder.Entity<Like>()
             .HasIndex(l => new { l.UserId, l.PostId })
+            .IsUnique();
+
+        builder.Entity<CommentLike>()
+            .HasOne(cl => cl.User)
+            .WithMany(u => u.CommentLikes)
+            .HasForeignKey(cl => cl.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CommentLike>()
+            .HasOne(cl => cl.Comment)
+            .WithMany(c => c.Likes)
+            .HasForeignKey(cl => cl.CommentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<CommentLike>()
+            .HasIndex(cl => new { cl.UserId, cl.CommentId })
             .IsUnique();
 
         builder.Entity<Follow>()

@@ -11,6 +11,10 @@ public interface ICommentService
     Task<Comment?> UpdateAsync(int id, UpdateCommentRequest request, string userId);
     Task<bool> DeleteAsync(int id, string userId);
     Task<int> GetCommentCountAsync(int postId);
+    Task<bool> LikeAsync(int commentId, string userId);
+    Task<bool> UnlikeAsync(int commentId, string userId);
+    Task<bool> IsLikedAsync(int commentId, string userId);
+    Task<int> GetLikeCountAsync(int commentId);
 }
 
 public class CreateCommentRequest

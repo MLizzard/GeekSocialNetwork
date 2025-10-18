@@ -28,5 +28,6 @@ public class Comment
     public virtual Post Post { get; set; } = null!;
     public virtual Comment? ParentComment { get; set; }
     public virtual ICollection<Comment> Replies { get; set; } = new List<Comment>();
+    public virtual ICollection<CommentLike> Likes { get; set; } = new List<CommentLike>();
 }
 

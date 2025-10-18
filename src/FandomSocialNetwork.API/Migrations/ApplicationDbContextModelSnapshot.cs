@@ -154,6 +154,34 @@ namespace FandomSocialNetwork.API.Migrations
                     b.ToTable("Comments");
                 });
 
+            modelBuilder.Entity("FandomSocialNetwork.API.Models.CommentLike", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommentId");
+
+                    b.HasIndex("UserId", "CommentId")
+                        .IsUnique();
+
+                    b.ToTable("CommentLikes");
+                });
+
             modelBuilder.Entity("FandomSocialNetwork.API.Models.Community", b =>
                 {
                     b.Property<int>("Id")
@@ -575,6 +603,25 @@ namespace FandomSocialNetwork.API.Migrations
                     b.Navigation("Post");
                 });
 
+            modelBuilder.Entity("FandomSocialNetwork.API.Models.CommentLike", b =>
+                {
+                    b.HasOne("FandomSocialNetwork.API.Models.Comment", "Comment")
+                        .WithMany("Likes")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FandomSocialNetwork.API.Models.ApplicationUser", "User")
+                        .WithMany("CommentLikes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("FandomSocialNetwork.API.Models.Community", b =>
                 {
                     b.HasOne("FandomSocialNetwork.API.Models.ApplicationUser", "Creator")
@@ -737,6 +784,8 @@ namespace FandomSocialNetwork.API.Migrations
 
             modelBuilder.Entity("FandomSocialNetwork.API.Models.ApplicationUser", b =>
                 {
+                    b.Navigation("CommentLikes");
+
                     b.Navigation("Comments");
 
                     b.Navigation("CommunityMemberships");
@@ -756,6 +805,8 @@ namespace FandomSocialNetwork.API.Migrations
 
             modelBuilder.Entity("FandomSocialNetwork.API.Models.Comment", b =>
                 {
+                    b.Navigation("Likes");
+
                     b.Navigation("Replies");
                 });
 

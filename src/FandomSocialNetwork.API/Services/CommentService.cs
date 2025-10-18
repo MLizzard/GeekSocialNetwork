@@ -22,6 +22,7 @@ public class CommentService : ICommentService
             .Include(c => c.Post)
             .Include(c => c.ParentComment)
             .Include(c => c.Replies)
+            .Include(c => c.Likes)
             .FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
     }
 
@@ -31,6 +32,10 @@ public class CommentService : ICommentService
             .Where(c => c.PostId == postId && c.ParentCommentId == null && c.IsActive)
             .Include(c => c.Author)
             .Include(c => c.Replies)
+                .ThenInclude(r => r.Author)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Likes)
+            .Include(c => c.Likes)
             .OrderByDescending(c => c.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -42,6 +47,7 @@ public class CommentService : ICommentService
         return await _context.Comments
             .Where(c => c.ParentCommentId == parentCommentId && c.IsActive)
             .Include(c => c.Author)
+            .Include(c => c.Likes)
             .OrderBy(c => c.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -144,6 +150,80 @@ public class CommentService : ICommentService
     {
         return await _context.Comments
             .CountAsync(c => c.PostId == postId && c.IsActive);
+    }
+
+    public async Task<bool> LikeAsync(int commentId, string userId)
+    {
+        var comment = await _context.Comments
+            .FirstOrDefaultAsync(c => c.Id == commentId && c.IsActive);
+
+        if (comment == null)
+        {
+            return false;
+        }
+
+        var existingLike = await _context.CommentLikes
+            .FirstOrDefaultAsync(cl => cl.CommentId == commentId && cl.UserId == userId);
+
+        if (existingLike != null)
+        {
+            return false;
+        }
+
+        var like = new CommentLike
+        {
+            CommentId = commentId,
+            UserId = userId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.CommentLikes.Add(like);
+        await _context.SaveChangesAsync();
+
+        if (comment.AuthorId != userId)
+        {
+            var liker = await _context.Users.FindAsync(userId);
+            if (liker != null)
+            {
+                await _notificationService.CreateAsync(new CreateNotificationRequest
+                {
+                    UserId = comment.AuthorId,
+                    Title = "Новый лайк комментария",
+                    Message = $"{liker.DisplayName} понравился ваш комментарий",
+                    Type = NotificationType.NewLike,
+                    RelatedEntityId = comment.Id
+                });
+            }
+        }
+
+        return true;
+    }
+
+    public async Task<bool> UnlikeAsync(int commentId, string userId)
+    {
+        var like = await _context.CommentLikes
+            .FirstOrDefaultAsync(cl => cl.CommentId == commentId && cl.UserId == userId);
+
+        if (like == null)
+        {
+            return false;
+        }
+
+        _context.CommentLikes.Remove(like);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> IsLikedAsync(int commentId, string userId)
+    {
+        return await _context.CommentLikes
+            .AnyAsync(cl => cl.CommentId == commentId && cl.UserId == userId);
+    }
+
+    public async Task<int> GetLikeCountAsync(int commentId)
+    {
+        return await _context.CommentLikes
+            .CountAsync(cl => cl.CommentId == commentId);
     }
 }
 

@@ -28,6 +28,7 @@ public class ApplicationUser : IdentityUser
     public virtual ICollection<Post> Posts { get; set; } = new List<Post>();
     public virtual ICollection<Comment> Comments { get; set; } = new List<Comment>();
     public virtual ICollection<Like> Likes { get; set; } = new List<Like>();
+    public virtual ICollection<CommentLike> CommentLikes { get; set; } = new List<CommentLike>();
     public virtual ICollection<Follow> Following { get; set; } = new List<Follow>();
     public virtual ICollection<Follow> Followers { get; set; } = new List<Follow>();
     public virtual ICollection<CommunityMember> CommunityMemberships { get; set; } = new List<CommunityMember>();

@@ -103,5 +103,66 @@ public class CommentsController : ControllerBase
         var count = await _commentService.GetCommentCountAsync(postId);
         return Ok(new { count });
     }
+
+    [HttpPost("{id}/like")]
+    [Authorize]
+    public async Task<IActionResult> Like(int id)
+    {
+        var userId = User.GetUserId();
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _commentService.LikeAsync(id, userId);
+
+        if (!result)
+        {
+            return BadRequest("Failed to like comment");
+        }
+
+        return Ok("Comment liked successfully");
+    }
+
+    [HttpDelete("{id}/like")]
+    [Authorize]
+    public async Task<IActionResult> Unlike(int id)
+    {
+        var userId = User.GetUserId();
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _commentService.UnlikeAsync(id, userId);
+
+        if (!result)
+        {
+            return BadRequest("Failed to unlike comment");
+        }
+
+        return Ok("Comment unliked successfully");
+    }
+
+    [HttpGet("{id}/likes")]
+    public async Task<IActionResult> GetLikeCount(int id)
+    {
+        var count = await _commentService.GetLikeCountAsync(id);
+        return Ok(new { count });
+    }
+
+    [HttpGet("{id}/is-liked")]
+    [Authorize]
+    public async Task<IActionResult> IsLiked(int id)
+    {
+        var userId = User.GetUserId();
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized();
+        }
+
+        var isLiked = await _commentService.IsLikedAsync(id, userId);
+        return Ok(new { isLiked });
+    }
 }
 
