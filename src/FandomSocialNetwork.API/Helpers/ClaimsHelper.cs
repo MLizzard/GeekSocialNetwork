@@ -25,5 +25,15 @@ public static class ClaimsHelper
         return user.FindFirst("display_name")?.Value
             ?? user.FindFirst(ClaimTypes.Name)?.Value;
     }
+
+    public static string? GetAvatarUrl(this ClaimsPrincipal user)
+    {
+        return user.FindFirst("avatar_url")?.Value;
+    }
+
+    public static string? GetCoverImageUrl(this ClaimsPrincipal user)
+    {
+        return user.FindFirst("cover_image_url")?.Value;
+    }
 }
 

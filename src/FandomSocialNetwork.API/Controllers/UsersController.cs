@@ -60,7 +60,17 @@ public class UsersController : ControllerBase
             return NotFound();
         }
 
-        return Ok(user);
+        return Ok(new
+        {
+            user.Id,
+            user.DisplayName,
+            user.Email,
+            user.Bio,
+            user.AvatarUrl,
+            user.CoverImageUrl,
+            user.CreatedAt,
+            user.LastActiveAt
+        });
     }
 
     [HttpGet("search")]

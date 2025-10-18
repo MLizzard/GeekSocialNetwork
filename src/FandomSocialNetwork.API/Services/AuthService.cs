@@ -63,6 +63,8 @@ public class AuthService : IAuthService
 		result.UserId = user.Id;
 		result.DisplayName = user.DisplayName;
 		result.Email = user.Email;
+		result.AvatarUrl = user.AvatarUrl;
+		result.CoverImageUrl = user.CoverImageUrl;
 		return result;
 	}
 
@@ -96,6 +98,8 @@ public class AuthService : IAuthService
 		result.UserId = user.Id;
 		result.DisplayName = user.DisplayName;
 		result.Email = user.Email;
+		result.AvatarUrl = user.AvatarUrl;
+		result.CoverImageUrl = user.CoverImageUrl;
 		return result;
 	}
 
@@ -127,6 +131,8 @@ public class AuthService : IAuthService
 		result.UserId = existing.User.Id;
 		result.DisplayName = existing.User.DisplayName;
 		result.Email = existing.User.Email;
+		result.AvatarUrl = existing.User.AvatarUrl;
+		result.CoverImageUrl = existing.User.CoverImageUrl;
 		return result;
 	}
 
@@ -175,7 +181,9 @@ public class AuthService : IAuthService
 			new Claim(ClaimTypes.Name, user.UserName ?? string.Empty),
 			new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
 			new Claim(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
-			new Claim("display_name", user.DisplayName)
+			new Claim("display_name", user.DisplayName),
+			new Claim("avatar_url", user.AvatarUrl ?? string.Empty),
+			new Claim("cover_image_url", user.CoverImageUrl ?? string.Empty)
 		};
 
 		var roles = await _userManager.GetRolesAsync(user);
