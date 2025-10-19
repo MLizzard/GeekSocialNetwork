@@ -5,7 +5,7 @@ using FandomSocialNetwork.API.Services;
 namespace FandomSocialNetwork.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/upload")]
 [Authorize]
 public class FileUploadController : ControllerBase
 {
