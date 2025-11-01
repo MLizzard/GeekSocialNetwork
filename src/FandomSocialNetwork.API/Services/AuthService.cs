@@ -139,7 +139,7 @@ public class AuthService : IAuthService
 	public async Task<bool> LogoutAsync(string userId)
 	{
 		var tokens = await _context.RefreshTokens
-			.Where(rt => rt.UserId == userId && rt.IsActive)
+			.Where(rt => rt.UserId == userId && rt.RevokedAt == null && rt.ExpiresAt > DateTime.UtcNow)
 			.ToListAsync();
 
 		foreach (var t in tokens)
