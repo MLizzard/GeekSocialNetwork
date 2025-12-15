@@ -487,3 +487,7 @@ $RECYCLE.BIN/
 *.jpg
 *.png
 *.jpeg
+
+!diagrams/**/**/*
+!diagrams/SEQ/*
+!diagrams/ACT/*
